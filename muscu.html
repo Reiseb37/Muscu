@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-gray-900">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GymTrack - Suivi Musculation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        /* Simple transition for view switching */
+        .view { display: none; }
+        .view.active { display: block; }
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+        /* Modal styles */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 100; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgba(0,0,0,0.6); /* Black w/ opacity */
+            padding-top: 60px;
+        }
+        .modal-content {
+            background-color: #2d3748; /* gray-800 */
+            margin: 5% auto;
+            padding: 20px;
+            border: 1px solid #4a5568; /* gray-700 */
+            width: 90%;
+            max-width: 500px;
+            border-radius: 0.5rem;
+        }
+        .close-button {
+            color: #a0aec0; /* gray-400 */
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: #fff;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="h-full font-sans text-gray-200 antialiased">
+
+    <div id="app" class="container mx-auto p-4 max-w-lg h-full flex flex-col bg-gray-900">
+        <!-- Header -->
+        <header class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-cyan-400">GymTrack</h1>
+            <p id="user-id-display" class="text-xs text-gray-500 mt-2 h-4"></p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow overflow-y-auto pb-24">
+            <!-- Home View -->
+            <div id="home-view" class="view active">
+                <div class="bg-gray-800 p-6 rounded-lg shadow-lg text-center">
+                    <h2 class="text-2xl font-semibold mb-4 text-white">Forgez Votre Progrès</h2>
+                    <p class="text-gray-400 mb-6">La fonte vous attend. Prêt à sculpter votre détermination ?</p>
+                    <button id="start-workout-btn" class="w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition duration-300 shadow-md">
+                        <i class="fas fa-play mr-2"></i> Commencer une séance
+                    </button>
+                </div>
+                 <div class="mt-6">
+                    <h3 class="text-lg font-semibold mb-2 text-gray-300">Dernière séance</h3>
+                    <div id="last-session-summary" class="bg-gray-800 p-4 rounded-lg">
+                        <p class="text-gray-500">Aucune séance enregistrée pour le moment.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Workout View -->
+            <div id="workout-view" class="view">
+                 <div class="space-y-6">
+                    <!-- Exercise Selection -->
+                    <div>
+                        <label for="exercise-select" class="block mb-2 text-sm font-medium text-gray-300">Choisir un exercice</label>
+                        <select id="exercise-select" class="w-full bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 p-2.5">
+                            <option selected>Sélectionnez un exercice</option>
+                        </select>
+                    </div>
+
+                    <!-- Last Performance -->
+                    <div id="last-performance-container" class="hidden">
+                        <h3 class="text-md font-semibold text-gray-300 mb-2">Dernière performance</h3>
+                        <div id="last-performance" class="bg-gray-800 p-3 rounded-lg text-center">
+                            <p class="text-gray-400">Chargement...</p>
+                        </div>
+                    </div>
+
+                    <!-- New Set Form -->
+                    <form id="add-set-form" class="hidden">
+                        <h3 class="text-md font-semibold text-gray-300 mb-2">Nouvelle série</h3>
+                        <div class="flex items-center gap-4 bg-gray-800 p-4 rounded-lg">
+                            <div class="flex-1">
+                                <label for="weight-input" class="block text-xs text-gray-400">Poids (kg)</label>
+                                <input type="number" id="weight-input" step="0.5" class="w-full bg-gray-700 rounded-md border-gray-600 p-2 text-center text-white" placeholder="80">
+                            </div>
+                            <div class="flex-1">
+                                <label for="reps-input" class="block text-xs text-gray-400">Répétitions</label>
+                                <input type="number" id="reps-input" class="w-full bg-gray-700 rounded-md border-gray-600 p-2 text-center text-white" placeholder="10">
+                            </div>
+                            <button type="submit" class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold rounded-lg h-10 w-16 transition duration-300 self-end">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Current Sets -->
+                    <div id="current-sets-container" class="hidden">
+                         <h3 class="text-md font-semibold text-gray-300 mb-2">Séries de la séance</h3>
+                        <div id="current-sets" class="space-y-2">
+                           <!-- Sets will be added here -->
+                        </div>
+                    </div>
+
+                    <!-- Finish Workout Button -->
+                    <button id="finish-workout-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg text-lg transition duration-300 shadow-md mt-6">
+                        <i class="fas fa-check mr-2"></i> Terminer la séance
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats View -->
+            <div id="stats-view" class="view space-y-8">
+                <div>
+                    <h2 class="text-2xl font-semibold mb-4 text-white">Historique des séances</h2>
+                    <div id="history-container" class="space-y-3 max-h-60 overflow-y-auto pr-2">
+                        <p class="text-gray-500">Aucun historique à afficher.</p>
+                    </div>
+                </div>
+                 <div>
+                    <h2 class="text-2xl font-semibold mb-4 text-white">Statistiques par exercice</h2>
+                    <div class="bg-gray-800 p-4 rounded-lg">
+                        <label for="stats-exercise-select" class="block mb-2 text-sm font-medium text-gray-300">Choisir un exercice</label>
+                        <select id="stats-exercise-select" class="w-full bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 p-2.5 mb-4">
+                            <option>Sélectionnez un exercice</option>
+                        </select>
+                        <canvas id="exercise-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Navigation -->
+        <footer class="fixed bottom-0 left-0 right-0 max-w-lg mx-auto p-4 bg-gray-900/80 backdrop-blur-sm">
+            <nav class="flex justify-around bg-gray-800 p-2 rounded-full shadow-lg">
+                <button data-view="home-view" class="nav-btn flex-1 text-gray-400 hover:text-cyan-400 transition p-2 rounded-full"><i class="fas fa-home"></i></button>
+                <button data-view="workout-view" class="nav-btn flex-1 text-gray-400 hover:text-cyan-400 transition p-2 rounded-full"><i class="fas fa-dumbbell"></i></button>
+                <button data-view="stats-view" class="nav-btn flex-1 text-gray-400 hover:text-cyan-400 transition p-2 rounded-full"><i class="fas fa-chart-line"></i></button>
+            </nav>
+        </footer>
+    </div>
+    
+    <!-- Workout Detail Modal -->
+    <div id="history-modal" class="modal">
+        <div class="modal-content">
+            <span id="close-modal-btn" class="close-button">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, query, serverTimestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- CONFIGURATION & INITIALIZATION ---
+        const EXERCISES = {
+            Pectoraux: [ { id: 'chest-press-machine', name: 'Chest Press (Machine)' }, { id: 'pec-fly-machine', name: 'Pec Fly / Rear Delt (Machine)' }, { id: 'dev-couche-barre', name: 'Développé couché (Barre)' }, { id: 'dev-incline-halteres', name: 'Développé incliné (Haltères)' }, { id: 'ecartes-poulie', name: 'Écartés à la poulie' } ],
+            Dos: [ { id: 'lat-pulldown-machine', name: 'Lat Pulldown (Machine)' }, { id: 'seated-row-machine', name: 'Seated Row (Machine)' }, { id: 'tractions', name: 'Tractions' }, { id: 'rowing-barre', name: 'Rowing (Barre)' } ],
+            Jambes: [ { id: 'leg-extension-machine', name: 'Leg Extension (Machine)' }, { id: 'leg-curl-machine', name: 'Leg Curl (Machine)' }, { id: 'hip-adductor-machine', name: 'Hip Adductor (Machine)' }, { id: 'hip-abductor-machine', name: 'Hip Abductor (Machine)' }, { id: 'calf-press-machine', name: 'Calf Press (Machine)' }, { id: 'presse-cuisses', name: 'Presse à cuisses' }, { id: 'squat-barre', name: 'Squat (Barre)' }, ],
+            Épaules: [ { id: 'shoulder-press-machine', name: 'Shoulder Press (Machine)' }, { id: 'dev-militaire-barre', name: 'Développé militaire (Barre)' }, { id: 'elevations-laterales', name: 'Élévations latérales (Haltères)' } ],
+            Bras: [ { id: 'biceps-curl-machine', name: 'Biceps Curl (Machine)' }, { id: 'triceps-press-machine', name: 'Triceps Press (Machine)' }, { id: 'curl-biceps-barre', name: 'Curl biceps (Barre)' }, { id: 'dips', name: 'Dips' }, ],
+            Abdominaux: [ { id: 'abdo-crunch-machine', name: 'Abdominal Crunch (Machine)' }, { id: 'rotary-torso-machine', name: 'Rotary Torso (Machine)' }, ]
+        };
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let app, auth, db, userId;
+        let currentWorkout = {};
+        let userWorkouts = [];
+        let chartInstance;
+
+        // --- UI ELEMENTS ---
+        const views = document.querySelectorAll('.view');
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const exerciseSelect = document.getElementById('exercise-select');
+        const statsExerciseSelect = document.getElementById('stats-exercise-select');
+        const lastPerfContainer = document.getElementById('last-performance-container');
+        const lastPerfDiv = document.getElementById('last-performance');
+        const addSetForm = document.getElementById('add-set-form');
+        const currentSetsContainer = document.getElementById('current-sets-container');
+        const currentSetsDiv = document.getElementById('current-sets');
+        const weightInput = document.getElementById('weight-input');
+        const repsInput = document.getElementById('reps-input');
+        const historyContainer = document.getElementById('history-container');
+        const modal = document.getElementById('history-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const modalBody = document.getElementById('modal-body');
+
+        // --- CORE LOGIC ---
+        function showView(viewId) {
+            views.forEach(view => view.classList.remove('active'));
+            const activeView = document.getElementById(viewId);
+            if (activeView) {
+                activeView.classList.add('active');
+            }
+
+            navButtons.forEach(btn => {
+                btn.classList.toggle('text-cyan-400', btn.dataset.view === viewId);
+                btn.classList.toggle('text-gray-400', btn.dataset.view !== viewId);
+            });
+
+            if (viewId === 'stats-view') {
+                displayHistory();
+                populateStatsExercises();
+            }
+        }
+
+        function populateExercises(selectElement) {
+            selectElement.innerHTML = `<option selected>Sélectionnez un exercice</option>`; // Clear previous
+            for (const group in EXERCISES) {
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = group;
+                EXERCISES[group].forEach(exercise => {
+                    const option = document.createElement('option');
+                    option.value = exercise.id;
+                    option.textContent = exercise.name;
+                    optgroup.appendChild(option);
+                });
+                selectElement.appendChild(optgroup);
+            }
+        }
+        
+        async function fetchUserWorkouts() {
+            if (!userId) return;
+            try {
+                const q = query(collection(db, `/artifacts/${appId}/users/${userId}/workouts`));
+                const querySnapshot = await getDocs(q);
+                userWorkouts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                userWorkouts.sort((a, b) => (b.date?.toDate() || 0) - (a.date?.toDate() || 0));
+                displayLastSessionSummary();
+            } catch (error) { console.error("Error fetching workouts: ", error); }
+        }
+
+        function displayLastSessionSummary() {
+            const summaryDiv = document.getElementById('last-session-summary');
+            if(userWorkouts.length === 0) {
+                 summaryDiv.innerHTML = '<p class="text-gray-500">Aucune séance enregistrée pour le moment.</p>';
+                 return;
+            }
+            const lastWorkout = userWorkouts[0];
+            const workoutDate = lastWorkout.date.toDate().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+            let summaryHTML = `<p class="font-bold text-white mb-2">${workoutDate}</p><ul class="list-disc list-inside text-gray-400 text-sm">`;
+            lastWorkout.exercises.forEach(ex => {
+                summaryHTML += `<li>${ex.name}: ${ex.sets.length} séries</li>`;
+            });
+            summaryHTML += `</ul>`;
+            summaryDiv.innerHTML = summaryHTML;
+        }
+        
+        // --- History & Stats Functions ---
+        function displayHistory() {
+            historyContainer.innerHTML = '';
+            if(userWorkouts.length === 0) {
+                historyContainer.innerHTML = '<p class="text-gray-500">Aucun historique à afficher.</p>';
+                return;
+            }
+            userWorkouts.forEach(workout => {
+                const workoutEl = document.createElement('div');
+                workoutEl.className = 'bg-gray-800 p-3 rounded-lg cursor-pointer hover:bg-gray-700';
+                workoutEl.dataset.workoutId = workout.id;
+                const workoutDate = workout.date.toDate().toLocaleDateString('fr-FR', { dateStyle: 'full' });
+                workoutEl.innerHTML = `<p class="font-semibold text-white">${workoutDate}</p><p class="text-sm text-gray-400">${workout.exercises.length} exercices</p>`;
+                historyContainer.appendChild(workoutEl);
+            });
+        }
+
+        function showWorkoutDetails(workoutId) {
+             const workout = userWorkouts.find(w => w.id === workoutId);
+             if (!workout) return;
+             let modalHTML = `<h3 class="text-xl font-bold text-cyan-400 mb-4">${workout.date.toDate().toLocaleDateString('fr-FR', {dateStyle: 'full'})}</h3>`;
+             workout.exercises.forEach(ex => {
+                modalHTML += `<div class="mb-3"><p class="font-semibold text-white">${ex.name}</p><ul class="list-disc list-inside text-gray-300">`;
+                ex.sets.forEach(set => { modalHTML += `<li>${set.weight} kg x ${set.reps} reps</li>`; });
+                modalHTML += `</ul></div>`;
+             });
+             modalBody.innerHTML = modalHTML;
+             modal.style.display = 'block';
+        }
+
+        function populateStatsExercises() {
+            const performedExercises = {};
+            userWorkouts.forEach(w => {
+                w.exercises.forEach(ex => { if(!performedExercises[ex.id]) { performedExercises[ex.id] = ex.name; } });
+            });
+            statsExerciseSelect.innerHTML = '<option>Sélectionnez un exercice</option>';
+            for(const id in performedExercises) {
+                const option = document.createElement('option');
+                option.value = id;
+                option.textContent = performedExercises[id];
+                statsExerciseSelect.appendChild(option);
+            }
+        }
+
+        function generateChartForExercise(exerciseId) {
+            const exerciseData = [];
+            const reversedWorkouts = [...userWorkouts].reverse();
+            reversedWorkouts.forEach(w => {
+                const ex = w.exercises.find(e => e.id === exerciseId);
+                if(ex) {
+                    let maxWeight = 0, totalVolume = 0;
+                    ex.sets.forEach(s => {
+                        if(s.weight > maxWeight) maxWeight = s.weight;
+                        totalVolume += s.weight * s.reps;
+                    });
+                    exerciseData.push({ date: w.date.toDate().toLocaleDateString('fr-FR', {day: '2-digit', month:'short'}), maxWeight: maxWeight, volume: totalVolume });
+                }
+            });
+            const ctx = document.getElementById('exercise-chart').getContext('2d');
+            if (chartInstance) { chartInstance.destroy(); }
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: exerciseData.map(d => d.date),
+                    datasets: [{ label: 'Poids Max (kg)', data: exerciseData.map(d => d.maxWeight), borderColor: 'rgb(34, 211, 238)', backgroundColor: 'rgba(34, 211, 238, 0.5)', yAxisID: 'y' }, { label: 'Volume (kg)', data: exerciseData.map(d => d.volume), borderColor: 'rgb(5, 150, 105)', backgroundColor: 'rgba(5, 150, 105, 0.5)', yAxisID: 'y1' }]
+                },
+                options: { responsive: true, interaction: { mode: 'index', intersect: false }, scales: { y: { type: 'linear', display: true, position: 'left', ticks: { color: '#a0aec0' } }, y1: { type: 'linear', display: true, position: 'right', ticks: { color: '#a0aec0' }, grid: { drawOnChartArea: false, }, }, x: { ticks: { color: '#a0aec0' } } }, plugins: { legend: { labels: { color: '#a0aec0' } } } }
+            });
+        }
+        
+        // --- Workout View Functions ---
+        function handleExerciseChange(e) {
+            const exerciseId = e.target.value;
+            if (!exerciseId || exerciseId === 'Sélectionnez un exercice') {
+                lastPerfContainer.classList.add('hidden');
+                addSetForm.classList.add('hidden');
+                currentSetsContainer.classList.add('hidden');
+                return;
+            }
+            lastPerfContainer.classList.remove('hidden');
+            addSetForm.classList.remove('hidden');
+            currentSetsContainer.classList.remove('hidden');
+            let lastPerfHTML = '<p class="text-gray-500">Première fois sur cet exercice !</p>';
+            weightInput.value = ''; repsInput.value = '';
+            const workoutWithExercise = userWorkouts.find(w => w.exercises.some(ex => ex.id === exerciseId));
+            if (workoutWithExercise) {
+                const exerciseData = workoutWithExercise.exercises.find(ex => ex.id === exerciseId);
+                if (exerciseData && exerciseData.sets && exerciseData.sets.length > 0) {
+                    const setsStrings = exerciseData.sets.map(s => `${s.weight}kg x ${s.reps}`);
+                    lastPerfHTML = `<p class="font-semibold text-white">${setsStrings.join(' / ')}</p>`;
+                    const lastSet = exerciseData.sets[exerciseData.sets.length - 1];
+                    weightInput.value = lastSet.weight;
+                    repsInput.value = lastSet.reps;
+                }
+            }
+            lastPerfDiv.innerHTML = lastPerfHTML;
+            renderCurrentSets(exerciseId);
+        }
+
+        function handleAddSet(e) {
+            e.preventDefault();
+            const exerciseId = exerciseSelect.value;
+            const weight = parseFloat(weightInput.value);
+            const reps = parseInt(repsInput.value);
+            if (!exerciseId || isNaN(weight) || isNaN(reps) || weight <= 0 || reps <= 0) return;
+            const exerciseName = EXERCISES[Object.keys(EXERCISES).find(g => EXERCISES[g].some(ex => ex.id === exerciseId))].find(ex => ex.id === exerciseId).name;
+            if (!currentWorkout[exerciseId]) { currentWorkout[exerciseId] = { id: exerciseId, name: exerciseName, sets: [] }; }
+            currentWorkout[exerciseId].sets.push({ weight, reps });
+            renderCurrentSets(exerciseId);
+            weightInput.value = weight;
+            repsInput.value = reps;
+            repsInput.focus();
+            repsInput.select();
+        }
+
+        function renderCurrentSets(exerciseId) {
+            currentSetsDiv.innerHTML = '';
+            const sets = currentWorkout[exerciseId]?.sets || [];
+            if(sets.length === 0) { currentSetsDiv.innerHTML = '<p class="text-sm text-gray-500 text-center p-2">Aucune série ajoutée.</p>'; return; }
+            sets.forEach((set, index) => {
+                const setEl = document.createElement('div');
+                setEl.className = 'flex justify-between items-center bg-gray-700 p-2 rounded-md';
+                setEl.innerHTML = `<p class="text-white"><span class="font-bold text-cyan-400">Série ${index + 1}:</span> ${set.weight} kg x ${set.reps} reps</p><button data-ex-id="${exerciseId}" data-set-index="${index}" class="remove-set-btn text-red-500 hover:text-red-400 text-xs"><i class="fas fa-trash"></i></button>`;
+                currentSetsDiv.appendChild(setEl);
+            });
+        }
+        
+        function handleRemoveSet(e) {
+            const button = e.target.closest('.remove-set-btn');
+            if(!button) return;
+            const { exId, setIndex } = button.dataset;
+            if(currentWorkout[exId] && currentWorkout[exId].sets[setIndex]) {
+                currentWorkout[exId].sets.splice(setIndex, 1);
+                renderCurrentSets(exId);
+            }
+        }
+
+        async function handleFinishWorkout() {
+            if (Object.keys(currentWorkout).length === 0) { return; }
+            const workoutData = { date: serverTimestamp(), exercises: Object.values(currentWorkout) };
+            try {
+                await addDoc(collection(db, `/artifacts/${appId}/users/${userId}/workouts`), workoutData);
+                currentWorkout = {};
+                exerciseSelect.value = 'Sélectionnez un exercice';
+                handleExerciseChange({ target: exerciseSelect });
+                await fetchUserWorkouts();
+                showView('home-view');
+            } catch (error) { console.error("Error adding document: ", error); }
+        }
+        
+        // --- EVENT LISTENERS & INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', async () => {
+            // This part runs regardless of Firebase success, ensuring the UI is always set up.
+            populateExercises(exerciseSelect);
+            showView('home-view');
+            navButtons.forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+            document.getElementById('start-workout-btn').addEventListener('click', () => showView('workout-view'));
+            document.getElementById('finish-workout-btn').addEventListener('click', handleFinishWorkout);
+            exerciseSelect.addEventListener('change', handleExerciseChange);
+            statsExerciseSelect.addEventListener('change', (e) => generateChartForExercise(e.target.value));
+            addSetForm.addEventListener('submit', handleAddSet);
+            currentSetsDiv.addEventListener('click', handleRemoveSet);
+            historyContainer.addEventListener('click', (e) => {
+                const workoutEl = e.target.closest('[data-workout-id]');
+                if(workoutEl) showWorkoutDetails(workoutEl.dataset.workoutId);
+            });
+            closeModalBtn.addEventListener('click', () => modal.style.display = 'none');
+            window.addEventListener('click', (e) => { if(e.target == modal) modal.style.display = 'none'; });
+
+            // Attempt to initialize Firebase, but don't let it block the app.
+            try {
+                if (firebaseConfig && Object.keys(firebaseConfig).length > 0) {
+                    app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            userId = user.uid;
+                            document.getElementById('user-id-display').textContent = `ID Utilisateur: ${userId.substring(0, 8)}`;
+                            await fetchUserWorkouts();
+                        }
+                    });
+                    const authToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                    if (authToken) { await signInWithCustomToken(auth, authToken); } 
+                    else { await signInAnonymously(auth); }
+                } else {
+                     console.warn("Firebase config is missing or empty. Database features will be disabled.");
+                     document.getElementById('user-id-display').textContent = `Mode hors-ligne`;
+                }
+            } catch (error) {
+                console.error("Firebase initialization failed:", error);
+                document.getElementById('user-id-display').textContent = `Erreur de base de données`;
+            }
+        });
+    </script>
+</body>
+</html>
+
